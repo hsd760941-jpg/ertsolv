@@ -1,0 +1,54 @@
+name: Build ERTSOLV.g3a (fx-CG50)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/therainbowphoenix/gint-docker:main
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run C unit tests for Hubble, Escape Velocity & Density
+        run: |
+          if command -v gcc >/dev/null 2>&1; then
+            gcc -std=c11 -Wall -Wextra -Werror -Wstack-usage=512 -Isrc tests/test_ertsolv.c src/earth_solver.c src/numfmt.c -lm -o /tmp/test_ertsolv
+            /tmp/test_ertsolv
+          else
+            echo "Host gcc not found in container; skipping native C test binary."
+          fi
+
+      - name: Build ERTSOLV.g3a for fx-CG50
+        run: |
+          rm -rf build-cg
+          fxsdk build-cg
+
+      - name: Report SH-4A stack frame sizes & verify limits
+        run: |
+          echo "=== Top stack frames (bytes) ==="
+          find build-cg -name '*.su' -exec awk '{print $2, $1}' {} + | sort -k1 -nr | head -n 15
+          test -f ERTSOLV.g3a
+          SIZE=$(stat -c%s ERTSOLV.g3a)
+          echo "ERTSOLV.g3a size: ${SIZE} bytes"
+          if [ "${SIZE}" -gt 2097152 ]; then
+            echo "ERROR: ERTSOLV.g3a exceeds 2 MiB safety limit!"
+            exit 1
+          fi
+          if command -v sh-elf-size >/dev/null 2>&1 && [ -f build-cg/ertsolv ]; then
+            sh-elf-size build-cg/ertsolv
+          fi
+          ls -lh ERTSOLV.g3a
+
+      - name: Upload ERTSOLV.g3a artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ERTSOLV-fxCG50
+          path: ERTSOLV.g3a

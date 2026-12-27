@@ -1,0 +1,15 @@
+#ifndef ERTSOLV_REFS_H
+#define ERTSOLV_REFS_H
+
+#define ERT_REF_COUNT 2
+
+typedef struct {
+    const char *tag;
+    const char *title_ar;
+    const char * const *lines;
+    int line_count;
+} ErtRef;
+
+const ErtRef *ert_get_ref(int idx);
+
+#endif /* ERTSOLV_REFS_H */
