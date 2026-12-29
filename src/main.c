@@ -230,6 +230,13 @@ static void draw_menu(void)
         "مرجع: مقياس موهس والظفر/المسمار",
         "مرجع: المدارات الأربعة والبراكين"
     };
+    static const char * const en_titles[5] = {
+        "Hubble's Law (Recession)",
+        "Escape Velocity (G=6.67E-11)",
+        "Density (D = M / V)",
+        "Ref: Mohs Scale & Nail Test",
+        "Ref: Orbits & Volcanoes"
+    };
     static const char * const hints[5] = {
         "v = d * H0",
         "v = sqrt(2GM/R)",
@@ -238,8 +245,11 @@ static void draw_menu(void)
         "LEO/MEO/GEO"
     };
 
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
+
     r_clear();
-    r_draw_header("علوم الأرض والفضاء", "ERTSOLV");
+    r_draw_header(ar ? "علوم الأرض والفضاء" : "Earth & Space Science", "ERTSOLV");
 
     for (int i = 0; i < 5; i++) {
         int y0 = 28 + i * 34;
@@ -254,9 +264,10 @@ static void draw_menu(void)
         r_draw_ascii(40, y0 + 6, hints[i], sel ? COL_RES_TEXT : COL_TEXT_DIM);
 
         int hx = 40 + r_measure_ascii(hints[i]) + 6;
+        const char *ttl = ar ? ar_titles[i] : en_titles[i];
         r_draw_text_box(hx, SCREEN_W - 14, y0 + 6,
-                        ar_titles[i], strlen(ar_titles[i]),
-                        COL_TEXT, y0, y1, 2);
+                        ttl, strlen(ttl),
+                        COL_TEXT, y0, y1, dir);
     }
 
     r_draw_fkeybar("", "", "", "", "", "OPEN");
@@ -265,6 +276,8 @@ static void draw_menu(void)
 
 static void draw_solver(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     const char *title = "";
     const char *tag = "";
     const char *eq = "";
@@ -274,25 +287,25 @@ static void draw_solver(void)
     int count = active_var_count();
 
     if (g_screen == SCREEN_HUBBLE) {
-        title = "قانون هابل";
+        title = ar ? "قانون هابل" : "Hubble's Law";
         tag = "HUBBLE";
         eq = "v = d * H0   (default H0 = 20.8)";
-        syms[0] = "v";  labels[0] = "السرعة";   units[0] = "km/s";
-        syms[1] = "d";  labels[1] = "المسافة";  units[1] = "Mly";
-        syms[2] = "H0"; labels[2] = "ثابت هابل"; units[2] = "km/s/Mly";
+        syms[0] = "v";  labels[0] = ar ? "السرعة" : "Velocity";   units[0] = "km/s";
+        syms[1] = "d";  labels[1] = ar ? "المسافة" : "Distance";  units[1] = "Mly";
+        syms[2] = "H0"; labels[2] = ar ? "ثابت هابل" : "Hubble H0"; units[2] = "km/s/Mly";
     } else if (g_screen == SCREEN_ESCAPE) {
-        title = "سرعة الهروب";
+        title = ar ? "سرعة الهروب" : "Escape Velocity";
         tag = "ESCAPE";
         eq = "v = sqrt(2*G*M / R)   G=6.67E-11";
-        syms[0] = "M"; labels[0] = "كتلة الجرم"; units[0] = "kg";
-        syms[1] = "R"; labels[1] = "نصف القطر";  units[1] = "m";
+        syms[0] = "M"; labels[0] = ar ? "كتلة الجرم" : "Body Mass"; units[0] = "kg";
+        syms[1] = "R"; labels[1] = ar ? "نصف القطر" : "Radius";    units[1] = "m";
     } else {
-        title = "الكثافة";
+        title = ar ? "الكثافة" : "Density";
         tag = "DENSITY";
         eq = "D = M / V";
-        syms[0] = "D"; labels[0] = "الكثافة"; units[0] = "g/cm^3";
-        syms[1] = "M"; labels[1] = "الكتلة";  units[1] = "g";
-        syms[2] = "V"; labels[2] = "الحجم";   units[2] = "cm^3";
+        syms[0] = "D"; labels[0] = ar ? "الكثافة" : "Density"; units[0] = "g/cm^3";
+        syms[1] = "M"; labels[1] = ar ? "الكتلة" : "Mass";     units[1] = "g";
+        syms[2] = "V"; labels[2] = ar ? "الحجم" : "Volume";    units[2] = "cm^3";
     }
 
     r_clear();
@@ -335,11 +348,11 @@ static void draw_solver(void)
             drect(cx + 1, y + 4, cx + 2, y + row_h - 7, COL_GOLD);
         }
 
-        /* Unit on middle-right, Arabic label on far right */
+        /* Unit on middle-right, label on far right */
         r_draw_ascii(230, y + (row_h - 19) / 2, units[i], COL_TEXT_DIM);
         r_draw_text_box(294, SCREEN_W - 8, y + (row_h - 19) / 2,
                         labels[i], strlen(labels[i]),
-                        active ? COL_TEXT : COL_TEXT_DIM, y, y + row_h, 2);
+                        active ? COL_TEXT : COL_TEXT_DIM, y, y + row_h, dir);
         y += row_h + 2;
     }
 
@@ -347,17 +360,20 @@ static void draw_solver(void)
     int res_top = 138;
     if (!g_has_res) {
         r_draw_box(8, res_top, SCREEN_W - 8, RES_BOTTOM, COL_BG_BAR, COL_BORDER);
-        const char *hint = "اترك مجهولاً واحداً (?) ثم اضغط EXE أو F6";
+        const char *hint = ar
+            ? "اترك مجهولاً واحداً (?) ثم اضغط EXE أو F6"
+            : "Leave 1 field (?) blank, then press EXE or F6";
         r_draw_text_box(14, SCREEN_W - 14, res_top + 12,
-                        hint, strlen(hint), COL_TEXT_DIM, res_top, RES_BOTTOM, 2);
+                        hint, strlen(hint), COL_TEXT_DIM, res_top, RES_BOTTOM, dir);
         const char *kh = "F3/EXP: E   F2/(-): -   F1: Clr";
         int kw = r_measure_ascii(kh);
         r_draw_ascii((SCREEN_W - kw) / 2, res_top + 35, kh, COL_CYAN);
     } else if (!g_res_ok) {
         r_draw_box(8, res_top, SCREEN_W - 8, RES_BOTTOM, COL_ERR_BG, COL_ERR_BORDER);
+        const char *emsg = ar ? g_res_err : "Check inputs / division by zero";
         r_draw_text_box(14, SCREEN_W - 14, res_top + 22,
-                        g_res_err, strlen(g_res_err),
-                        COL_ERR_TEXT, res_top, RES_BOTTOM, 2);
+                        emsg, strlen(emsg),
+                        COL_ERR_TEXT, res_top, RES_BOTTOM, dir);
     } else {
         r_draw_box(8, res_top, SCREEN_W - 8, RES_BOTTOM, COL_RES_BG, COL_RES_BORDER);
         if (g_res_line2[0] != '\0') {
@@ -377,6 +393,8 @@ static void draw_solver(void)
 
 static void draw_ref(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     const ErtRef *ref = ert_get_ref(g_ref_idx);
     int vis = MENU_ROWS_VIS;
     int max_scroll = ref->line_count - vis;
@@ -390,22 +408,23 @@ static void draw_ref(void)
     cat_int(g_hdr_buf, sizeof(g_hdr_buf), g_ref_scroll + 1);
     cat_str(g_hdr_buf, sizeof(g_hdr_buf), "/");
     cat_int(g_hdr_buf, sizeof(g_hdr_buf), ref->line_count);
-    r_draw_header(ref->title_ar, g_hdr_buf);
+    r_draw_header(ar ? ref->title_ar : ref->title_en, g_hdr_buf);
 
+    const char * const *lines = ar ? ref->lines : ref->lines_en;
     for (int r = 0; r < vis; r++) {
         int idx = g_ref_scroll + r;
         if (idx >= ref->line_count) break;
-        const char *line = ref->lines[idx];
+        const char *line = lines[idx];
         int y = MENU_TOP + r * MENU_ROW_H + 1;
         if (line[0] == '#') {
             drect(6, y, SCREEN_W - 7, y + 16, COL_HDR_BG);
             drect(6, y + 16, SCREEN_W - 7, y + 16, COL_HDR_BORDER);
             const char *txt = (line[1] == ' ') ? (line + 2) : (line + 1);
             r_draw_text_box(12, SCREEN_W - 12, y, txt, strlen(txt),
-                            COL_GOLD, MENU_TOP, MENU_BOTTOM, 2);
+                            COL_GOLD, MENU_TOP, MENU_BOTTOM, dir);
         } else {
             r_draw_text_box(10, SCREEN_W - 10, y, line, strlen(line),
-                            COL_TEXT, MENU_TOP, MENU_BOTTOM, 2);
+                            COL_TEXT, MENU_TOP, MENU_BOTTOM, dir);
         }
     }
 
@@ -480,43 +499,51 @@ static void open_menu_item(int idx)
 
 int main(void)
 {
-    if (!calc_launcher_run()) return 0;
-
     for (;;) {
-        if (g_screen == SCREEN_MENU) draw_menu();
-        else if (g_screen == SCREEN_REF) draw_ref();
-        else draw_solver();
+        if (!calc_launcher_run()) return 0;
+        app_clear_reset();
+        g_screen = SCREEN_MENU;
+        g_menu_sel = 0;
+        clear_fields();
 
-        key_event_t ev = getkey_opt(GETKEY_DEFAULT | GETKEY_REP_ARROWS, NULL);
-        if (ev.type != KEYEV_DOWN && ev.type != KEYEV_HOLD) continue;
-        int k = ev.key;
+        for (;;) {
+            if (g_screen == SCREEN_MENU) draw_menu();
+            else if (g_screen == SCREEN_REF) draw_ref();
+            else draw_solver();
 
-        if (g_screen == SCREEN_MENU) {
-            if (k == KEY_EXIT) return 0;
-            else if (k == KEY_UP) g_menu_sel = (g_menu_sel + 4) % 5;
-            else if (k == KEY_DOWN) g_menu_sel = (g_menu_sel + 1) % 5;
-            else if (k == KEY_1) { g_menu_sel = 0; open_menu_item(0); }
-            else if (k == KEY_2) { g_menu_sel = 1; open_menu_item(1); }
-            else if (k == KEY_3) { g_menu_sel = 2; open_menu_item(2); }
-            else if (k == KEY_4) { g_menu_sel = 3; open_menu_item(3); }
-            else if (k == KEY_5) { g_menu_sel = 4; open_menu_item(4); }
-            else if (k == KEY_EXE || k == KEY_F6) open_menu_item(g_menu_sel);
-        } else if (g_screen == SCREEN_REF) {
-            if (k == KEY_EXIT || k == KEY_F5) g_screen = SCREEN_MENU;
-            else if (k == KEY_UP) { if (g_ref_scroll > 0) g_ref_scroll--; }
-            else if (k == KEY_DOWN) g_ref_scroll++;
-            else if (k == KEY_F1) {
-                g_ref_scroll -= (MENU_ROWS_VIS - 1);
-                if (g_ref_scroll < 0) g_ref_scroll = 0;
-            } else if (k == KEY_F2) {
-                g_ref_scroll += (MENU_ROWS_VIS - 1);
-            } else if (k == KEY_F3 || k == KEY_LEFT) {
-                g_ref_idx = 0; g_ref_scroll = 0;
-            } else if (k == KEY_F4 || k == KEY_RIGHT) {
-                g_ref_idx = 1; g_ref_scroll = 0;
+            key_event_t ev;
+            int grc = app_getkey(&ev);
+            if (grc < 0) break;
+            if (grc == 0) continue;
+            int k = ev.key;
+
+            if (g_screen == SCREEN_MENU) {
+                if (k == KEY_EXIT) break;
+                else if (k == KEY_UP) g_menu_sel = (g_menu_sel + 4) % 5;
+                else if (k == KEY_DOWN) g_menu_sel = (g_menu_sel + 1) % 5;
+                else if (k == KEY_1) { g_menu_sel = 0; open_menu_item(0); }
+                else if (k == KEY_2) { g_menu_sel = 1; open_menu_item(1); }
+                else if (k == KEY_3) { g_menu_sel = 2; open_menu_item(2); }
+                else if (k == KEY_4) { g_menu_sel = 3; open_menu_item(3); }
+                else if (k == KEY_5) { g_menu_sel = 4; open_menu_item(4); }
+                else if (k == KEY_EXE || k == KEY_F6) open_menu_item(g_menu_sel);
+            } else if (g_screen == SCREEN_REF) {
+                if (k == KEY_EXIT || k == KEY_F5) g_screen = SCREEN_MENU;
+                else if (k == KEY_UP) { if (g_ref_scroll > 0) g_ref_scroll--; }
+                else if (k == KEY_DOWN) g_ref_scroll++;
+                else if (k == KEY_F1) {
+                    g_ref_scroll -= (MENU_ROWS_VIS - 1);
+                    if (g_ref_scroll < 0) g_ref_scroll = 0;
+                } else if (k == KEY_F2) {
+                    g_ref_scroll += (MENU_ROWS_VIS - 1);
+                } else if (k == KEY_F3 || k == KEY_LEFT) {
+                    g_ref_idx = 0; g_ref_scroll = 0;
+                } else if (k == KEY_F4 || k == KEY_RIGHT) {
+                    g_ref_idx = 1; g_ref_scroll = 0;
+                }
+            } else {
+                handle_solver_key(k);
             }
-        } else {
-            handle_solver_key(k);
         }
     }
 }
