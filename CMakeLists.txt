@@ -14,6 +14,7 @@ set(SOURCES
     src/numfmt.c
     src/earth_solver.c
     src/refs.c
+    src/calc_launcher.c
 )
 
 add_executable(ertsolv ${SOURCES})

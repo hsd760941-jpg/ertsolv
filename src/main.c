@@ -1,3 +1,4 @@
+#include "calc_launcher.h"
 #include "config.h"
 #include "earth_solver.h"
 #include "numfmt.h"
@@ -479,6 +480,8 @@ static void open_menu_item(int idx)
 
 int main(void)
 {
+    if (!calc_launcher_run()) return 0;
+
     for (;;) {
         if (g_screen == SCREEN_MENU) draw_menu();
         else if (g_screen == SCREEN_REF) draw_ref();
