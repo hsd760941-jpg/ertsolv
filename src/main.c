@@ -1,4 +1,5 @@
 #include "calc_launcher.h"
+#include "cards.h"
 #include "config.h"
 #include "earth_solver.h"
 #include "numfmt.h"
@@ -13,7 +14,8 @@ enum {
     SCREEN_HUBBLE,
     SCREEN_ESCAPE,
     SCREEN_DENSITY,
-    SCREEN_REF
+    SCREEN_REF,
+    SCREEN_CARDS
 };
 
 /* All mutable state & scratch buffers live in static BSS (< 512 B stack rule). */
@@ -33,6 +35,7 @@ static char g_num2[32];
 
 static int  g_ref_idx = 0;
 static int  g_ref_scroll = 0;
+static int  g_card_idx = 0;
 static char g_hdr_buf[48];
 
 static void set_str(char *dst, int sz, const char *src)
@@ -107,6 +110,7 @@ static void field_push(char ch)
             if (len + 2 >= MAX_INPUT_LEN) return;
             g_in[idx][len++] = '0';
         }
+        g_in[idx][len++] = '.';
     } else if (ch == 'E') {
         for (int i = 0; i < len; i++) {
             if (g_in[idx][i] == 'E') return;
@@ -115,6 +119,7 @@ static void field_push(char ch)
             if (len + 2 >= MAX_INPUT_LEN) return;
             g_in[idx][len++] = '1';
         }
+        g_in[idx][len++] = 'E';
     } else if (ch == '-') {
         if (len == 0) {
             g_in[idx][len++] = '-';
@@ -222,27 +227,30 @@ static void solve_active(void)
 
 static void draw_menu(void)
 {
-    static const char * const tags[5] = { "[1]", "[2]", "[3]", "[4]", "[5]" };
-    static const char * const ar_titles[5] = {
+    static const char * const tags[6] = { "[1]", "[2]", "[3]", "[4]", "[5]", "[6]" };
+    static const char * const ar_titles[6] = {
         "قانون هابل (تباعد المجرات)",
         "سرعة الهروب (G = 6.67E-11)",
         "الكثافة (D = M / V)",
         "مرجع: مقياس موهس والظفر/المسمار",
-        "مرجع: المدارات الأربعة والبراكين"
+        "مرجع: المدارات الأربعة والبراكين",
+        "بطاقات التوصيل (16)"
     };
-    static const char * const en_titles[5] = {
+    static const char * const en_titles[6] = {
         "Hubble's Law (Recession)",
         "Escape Velocity (G=6.67E-11)",
         "Density (D = M / V)",
         "Ref: Mohs Scale & Nail Test",
-        "Ref: Orbits & Volcanoes"
+        "Ref: Orbits & Volcanoes",
+        "Matching Cards (16)"
     };
-    static const char * const hints[5] = {
+    static const char * const hints[6] = {
         "v = d * H0",
         "v = sqrt(2GM/R)",
         "D = M / V",
         "Mohs 1-10",
-        "LEO/MEO/GEO"
+        "LEO/MEO/GEO",
+        "16 Cards [F2]"
     };
 
     int ar = app_is_arabic();
@@ -251,26 +259,58 @@ static void draw_menu(void)
     r_clear();
     r_draw_header(ar ? "علوم الأرض والفضاء" : "Earth & Space Science", "ERTSOLV");
 
-    for (int i = 0; i < 5; i++) {
-        int y0 = 28 + i * 34;
-        int y1 = y0 + 29;
+    for (int i = 0; i < 6; i++) {
+        int y0 = 26 + i * 29;
+        int y1 = y0 + 25;
         int sel = (i == g_menu_sel);
 
         r_draw_box(8, y0, SCREEN_W - 9, y1,
                    sel ? COL_SEL_GREEN : COL_CARD_BG,
                    sel ? COL_SEL_BORDER : COL_CARD_BORDER);
 
-        r_draw_ascii(14, y0 + 6, tags[i], sel ? COL_GOLD : COL_CYAN);
-        r_draw_ascii(40, y0 + 6, hints[i], sel ? COL_RES_TEXT : COL_TEXT_DIM);
+        r_draw_ascii(14, y0 + 4, tags[i], sel ? COL_GOLD : COL_CYAN);
+        r_draw_ascii(40, y0 + 4, hints[i], sel ? COL_RES_TEXT : COL_TEXT_DIM);
 
         int hx = 40 + r_measure_ascii(hints[i]) + 6;
         const char *ttl = ar ? ar_titles[i] : en_titles[i];
-        r_draw_text_box(hx, SCREEN_W - 14, y0 + 6,
+        r_draw_text_box(hx, SCREEN_W - 14, y0 + 4,
                         ttl, strlen(ttl),
                         COL_TEXT, y0, y1, dir);
     }
 
-    r_draw_fkeybar("", "", "", "", "", "OPEN");
+    r_draw_fkeybar("", "Cards", "", "", "", "OPEN");
+    dupdate();
+}
+
+static void draw_cards(void)
+{
+    const ErtCard *card = ert_cards_get(g_card_idx);
+    int warm = app_is_warm_theme();
+
+    dclear(warm ? WARM_BG : COL_BG);
+    if (card && card->img) {
+        dimage(6, 4, card->img);
+    }
+
+    if (warm) {
+        /* Apply warm low-contrast sepia tone consistently across card pixels */
+        uint16_t *vram = gint_vram;
+        for (int y = 4; y < 220; y++) {
+            uint16_t *row = &vram[y * DWIDTH];
+            for (int x = 6; x < 390; x++) {
+                uint16_t p = row[x];
+                int r = (p >> 11) & 0x1F;
+                int g = (p >> 5) & 0x3F;
+                int b = p & 0x1F;
+                int lum = r * 2 + g + b; /* 0..156 */
+                uint16_t nr = (uint16_t)(3 + (lum * 6) / 156);
+                uint16_t ng = (uint16_t)(5 + (lum * 12) / 156);
+                uint16_t nb = (uint16_t)(2 + (lum * 5) / 156);
+                row[x] = (uint16_t)((nr << 11) | (ng << 5) | nb);
+            }
+        }
+    }
+
     dupdate();
 }
 
@@ -495,6 +535,7 @@ static void open_menu_item(int idx)
     else if (idx == 2) { clear_fields(); g_screen = SCREEN_DENSITY; }
     else if (idx == 3) { g_ref_idx = 0; g_ref_scroll = 0; g_screen = SCREEN_REF; }
     else if (idx == 4) { g_ref_idx = 1; g_ref_scroll = 0; g_screen = SCREEN_REF; }
+    else if (idx == 5) { g_card_idx = 0; g_screen = SCREEN_CARDS; }
 }
 
 int main(void)
@@ -509,6 +550,7 @@ int main(void)
         for (;;) {
             if (g_screen == SCREEN_MENU) draw_menu();
             else if (g_screen == SCREEN_REF) draw_ref();
+            else if (g_screen == SCREEN_CARDS) draw_cards();
             else draw_solver();
 
             key_event_t ev;
@@ -519,14 +561,27 @@ int main(void)
 
             if (g_screen == SCREEN_MENU) {
                 if (k == KEY_EXIT) break;
-                else if (k == KEY_UP) g_menu_sel = (g_menu_sel + 4) % 5;
-                else if (k == KEY_DOWN) g_menu_sel = (g_menu_sel + 1) % 5;
+                else if (k == KEY_UP) g_menu_sel = (g_menu_sel + 5) % 6;
+                else if (k == KEY_DOWN) g_menu_sel = (g_menu_sel + 1) % 6;
                 else if (k == KEY_1) { g_menu_sel = 0; open_menu_item(0); }
                 else if (k == KEY_2) { g_menu_sel = 1; open_menu_item(1); }
                 else if (k == KEY_3) { g_menu_sel = 2; open_menu_item(2); }
                 else if (k == KEY_4) { g_menu_sel = 3; open_menu_item(3); }
                 else if (k == KEY_5) { g_menu_sel = 4; open_menu_item(4); }
+                else if (k == KEY_6 || k == KEY_F2) { g_menu_sel = 5; open_menu_item(5); }
                 else if (k == KEY_EXE || k == KEY_F6) open_menu_item(g_menu_sel);
+            } else if (g_screen == SCREEN_CARDS) {
+                if (k == KEY_EXIT || k == KEY_F5) {
+                    g_screen = SCREEN_MENU;
+                } else if (k == KEY_LEFT || k == KEY_F1) {
+                    g_card_idx = (g_card_idx + ERT_CARD_COUNT - 1) % ERT_CARD_COUNT;
+                } else if (k == KEY_RIGHT || k == KEY_F2) {
+                    g_card_idx = (g_card_idx + 1) % ERT_CARD_COUNT;
+                } else if (k == KEY_UP) {
+                    g_card_idx = (g_card_idx + ERT_CARD_COUNT - 3) % ERT_CARD_COUNT;
+                } else if (k == KEY_DOWN) {
+                    g_card_idx = (g_card_idx + 3) % ERT_CARD_COUNT;
+                }
             } else if (g_screen == SCREEN_REF) {
                 if (k == KEY_EXIT || k == KEY_F5) g_screen = SCREEN_MENU;
                 else if (k == KEY_UP) { if (g_ref_scroll > 0) g_ref_scroll--; }

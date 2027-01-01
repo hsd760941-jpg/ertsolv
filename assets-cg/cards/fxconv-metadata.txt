@@ -1,0 +1,79 @@
+e01_ch1_astro1.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e01_ch1_astro1
+
+e02_ch1_astro2.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e02_ch1_astro2
+
+e03_ch1_galaxies.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e03_ch1_galaxies
+
+e04_ch1_stages1.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e04_ch1_stages1
+
+e05_ch1_stages2.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e05_ch1_stages2
+
+e06_ch2_kepler.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e06_ch2_kepler
+
+e07_ch2_orbits.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e07_ch2_orbits
+
+e08_ch3_minerals.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e08_ch3_minerals
+
+e09_ch4_rocks1.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e09_ch4_rocks1
+
+e10_ch4_rocks2.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e10_ch4_rocks2
+
+e11_ch4_rocks3.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e11_ch4_rocks3
+
+e12_ch5_plates1.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e12_ch5_plates1
+
+e13_ch5_plates2.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e13_ch5_plates2
+
+e14_ch6_volcanoes.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e14_ch6_volcanoes
+
+e15_ch6_waves.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e15_ch6_waves
+
+e16_ch6_scales.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_e16_ch6_scales
